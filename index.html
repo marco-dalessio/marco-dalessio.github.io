@@ -191,6 +191,9 @@ section { margin-top: var(--gap-xl); }
 .glance b { display: block; font: 500 1.4rem/1.2 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
 .glance span { display: block; font-size: .88rem; line-height: 1.4; color: var(--muted); margin-top: .2rem; }
 
+.talk-photo { grid-column: 1 / 4; margin: var(--gap-l) 0 0; align-self: start; }
+.talk-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 60%; border: 1px solid var(--rule); box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+.talk-photo figcaption { font-size: .8rem; color: var(--muted); margin-top: .5rem; }
 .problems { grid-column: 4 / 13; margin: var(--gap-l) 0 0; }
 .problems ol { list-style: none; margin: 0; padding: 0; }
 .problems li {
@@ -209,6 +212,9 @@ section { margin-top: var(--gap-xl); }
 }
 .site-nav li + li::before { content: "·"; margin: 0 .6rem; color: var(--muted); }
 .site-nav a { color: var(--muted); text-decoration: none; padding: .15rem 0; }
+.site-nav a { display: inline-block; }
+.site-nav a::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }  /* reserves bold width so the menu doesn't shift */
+.site-nav a.is-active { font-weight: 700; color: var(--ink); }
 .site-nav a:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
 @media (min-width: 721px) {
   .site-nav { position: sticky; top: 0; z-index: 4; }
@@ -417,6 +423,7 @@ section { margin-top: var(--gap-xl); }
   .glance li:nth-child(3) { border-left: 0; padding-left: 0; }
   .glance li:nth-child(n+3) { border-top: 1px solid var(--rule); }
   .problems li { grid-template-columns: 1fr; gap: .3rem; }
+  .talk-photo { max-width: 12rem; }
   .era { grid-template-columns: 1fr; }
   .era-head, .era-body { grid-column: 1; }
   .era-head { margin-bottom: 1rem; }
@@ -508,9 +515,9 @@ section { margin-top: var(--gap-xl); }
 <nav class="site-nav" aria-label="Page sections">
   <div class="wrap">
     <ul>
-      <li><a href="#featured-title">Case studies</a></li>
-      <li><a href="#earlier">Earlier work</a></li>
-      <li><a href="#credentials">Credentials</a></li>
+      <li><a href="#featured-title" data-label="Case studies" data-section="selected-work">Case studies</a></li>
+      <li><a href="#earlier" data-label="Earlier work" data-section="earlier">Earlier work</a></li>
+      <li><a href="#credentials" data-label="Credentials" data-section="credentials">Credentials</a></li>
     </ul>
   </div>
 </nav>
@@ -536,6 +543,7 @@ section { margin-top: var(--gap-xl); }
   <div class="wrap">
     <h2 class="section-title" id="featured-title">Selected work at McKinsey <span class="num">2022 – present</span></h2>
     <div class="grid">
+    <figure class="talk-photo"><img src="images/oeb-2026-presenting.jpeg" alt="Marco presenting at a lectern in front of a screen showing the title slide “Making the Invisible Visible”" loading="lazy" width="720" height="1280"><figcaption>Presenting at Online Educa Berlin, December 2026.</figcaption></figure>
     <div class="problems">
       <p class="label" id="problems-label">Typically, I lead projects in which:</p>
       <ol aria-labelledby="problems-label">
@@ -1023,7 +1031,7 @@ section { margin-top: var(--gap-xl); }
   <div class="wrap">
     <h2 class="section-title" id="creds-title">Education, talks and recognition</h2>
     <ul class="creds">
-      <li><span></span><span class="yr">2026</span><span><strong>Speaker, Online Educa Berlin (main programme)</strong><span class="d">“Making the invisible visible: capturing evidence of learning in AI conversations”. Scheduled for December 2026.</span></span></li>
+      <li><span></span><span class="yr">2026</span><span><strong>Speaker, Online Educa Berlin (main programme)</strong><span class="d">“Making the invisible visible: capturing evidence of learning in AI conversations”. Presented in December 2026 on a panel about AI-mediated learning, capability intelligence and skill signals.</span></span></li>
       <li><span></span><span class="yr">2026</span><span><strong>Learning Lighthouse Award, shortlist</strong><span class="d">McKinsey internal learning award, for the AI voice coach (case 09)</span></span></li>
       <li><span></span><span class="yr">2026</span><span><strong>Recognised as one of the firm’s AI builders</strong><span class="d">McKinsey internal campaign; about 1,000 uses of the AI tools I published (total uses, not unique users)</span></span></li>
       <li><span></span><span class="yr">2025</span><span><strong>AI for Learning Design Bootcamp</strong><span class="d">Dr Philippa Hardman</span></span></li>
@@ -1140,6 +1148,29 @@ section { margin-top: var(--gap-xl); }
     var a = e.target.closest && e.target.closest('a[href^="#case-"]');
     if (a && a.hash === location.hash) openFromHash();
   });
+  // Navigation: bold the link for the section currently in view.
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.site-nav a[data-section]'));
+  var navTicking = false;
+  function updateNav() {
+    navTicking = false;
+    var nav = document.querySelector('.site-nav');
+    var line = (nav ? nav.offsetHeight : 0) + 80;  // a section counts once its top passes this line
+    var current = null;
+    navLinks.forEach(function (a) {
+      var s = document.getElementById(a.dataset.section);
+      if (s && s.getBoundingClientRect().top <= line) current = a;
+    });
+    navLinks.forEach(function (a) {
+      var on = a === current;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('scroll', function () {
+    if (!navTicking) { navTicking = true; requestAnimationFrame(updateNav); }
+  }, { passive: true });
+  window.addEventListener('resize', updateNav);
+  updateNav();
   openFromHash(true);
   window.addEventListener('load', function () { if (location.hash) openFromHash(true); });
 </script>
